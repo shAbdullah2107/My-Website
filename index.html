@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS FORGE — Next-Generation Game Studio</title>
+<meta name="description" content="NEXUS FORGE — Building the worlds of tomorrow.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpolygon points='20,2 38,12 38,28 20,38 2,28 2,12' fill='%2306070d' stroke='%233ad6ff' stroke-width='2'/%3E%3Cpath d='M12 17.5c0-2.2 1.8-4 4-4h8c2.2 0 4 1.8 4 4v4.2c0 1.6-1.3 2.8-2.8 2.6-.7-.1-1.3-.5-1.7-1.1l-.8-1.2c-.4-.6-1-.9-1.7-.9h-2c-.7 0-1.3.3-1.7.9l-.8 1.2c-.4.6-1 1-1.7 1.1-1.5.2-2.8-1-2.8-2.6V17.5z' fill='%233ad6ff'/%3E%3C/svg%3E">
+
+<style>
+/* ============================================================
+   NEXUS FORGE — GLOBAL DESIGN TOKENS
+   Palette: void #06070d, ink #0b0e17, neon-blue #3ad6ff,
+            neon-violet #9b5cff, neon-red #ff3b5c, mist #aab3c8
+   Type: "Orbitron" (display / signature), "Space Grotesk" (body),
+         "JetBrains Mono" (data / captions)
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root{
+  --void:#06070d;
+  --ink:#0b0e17;
+  --ink-2:#10141f;
+  --glass: rgba(18,22,36,0.55);
+  --glass-border: rgba(255,255,255,0.08);
+  --blue:#3ad6ff;
+  --violet:#9b5cff;
+  --red:#ff3b5c;
+  --mist:#aab3c8;
+  --mist-dim:#6b7488;
+  --white:#f4f6fb;
+  --grad-1: linear-gradient(135deg, var(--blue), var(--violet));
+  --grad-2: linear-gradient(135deg, var(--violet), var(--red));
+  --ease: cubic-bezier(.22,1,.36,1);
+}
+
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+::selection{background:var(--blue); color:var(--void);}
+
+body{
+  background:var(--void);
+  color:var(--white);
+  font-family:'Space Grotesk', sans-serif;
+  overflow-x:hidden;
+  cursor:default;
+  -webkit-font-smoothing:antialiased;
+}
+
+::-webkit-scrollbar{width:8px;}
+::-webkit-scrollbar-track{background:var(--ink);}
+::-webkit-scrollbar-thumb{background:linear-gradient(var(--blue),var(--violet)); border-radius:10px;}
+
+a{text-decoration:none; color:inherit;}
+button{font-family:inherit; cursor:pointer; border:none;}
+img{display:block; max-width:100%;}
+
+h1,h2,h3,.display{
+  font-family:'Orbitron', sans-serif;
+  letter-spacing:0.5px;
+}
+
+.mono{font-family:'JetBrains Mono', monospace;}
+
+/* ============================================================
+   LOADER
+   ============================================================ */
+#loader{
+  position:fixed; inset:0; z-index:9999;
+  background:var(--void);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:28px;
+  transition:opacity .8s var(--ease), visibility .8s var(--ease);
+}
+#loader.hidden{opacity:0; visibility:hidden; pointer-events:none;}
+.loader-mark{
+  width:90px; height:90px; position:relative;
+}
+.loader-mark .ring{
+  position:absolute; inset:0; border-radius:50%;
+  border:2px solid transparent;
+  border-top-color:var(--blue);
+  border-right-color:var(--violet);
+  animation:spin 1.1s linear infinite;
+}
+.loader-mark .ring:nth-child(2){
+  inset:14px; border-top-color:var(--red); border-right-color:transparent; border-bottom-color:var(--blue);
+  animation-duration:.8s; animation-direction:reverse;
+}
+@keyframes spin{ to { transform:rotate(360deg);} }
+.loader-text{
+  font-family:'Orbitron'; font-weight:700; letter-spacing:6px; font-size:13px;
+  color:var(--mist); text-transform:uppercase;
+}
+.loader-bar{
+  width:220px; height:2px; background:rgba(255,255,255,.08); border-radius:2px; overflow:hidden;
+}
+.loader-bar span{
+  display:block; height:100%; width:0%;
+  background:var(--grad-1);
+  animation:load 1.8s var(--ease) forwards;
+}
+@keyframes load{ to{width:100%;} }
+
+/* ============================================================
+   PARTICLE / GRID BACKGROUND
+   ============================================================ */
+#bg-canvas{
+  position:fixed; inset:0; z-index:0; width:100%; height:100%;
+  background:
+    radial-gradient(ellipse 60% 50% at 20% 0%, rgba(155,92,255,0.14), transparent 60%),
+    radial-gradient(ellipse 60% 50% at 85% 20%, rgba(58,214,255,0.12), transparent 60%),
+    var(--void);
+}
+.grid-overlay{
+  position:fixed; inset:0; z-index:0; pointer-events:none;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+  background-size:48px 48px;
+  mask-image:radial-gradient(ellipse 80% 60% at 50% 20%, black 10%, transparent 75%);
+}
+.noise-overlay{
+  position:fixed; inset:0; z-index:1; pointer-events:none; opacity:.035; mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ============================================================
+   NAVIGATION
+   ============================================================ */
+header{
+  position:fixed; top:0; left:0; right:0; z-index:500;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:20px 48px;
+  background:rgba(6,7,13,0.55);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  border-bottom:1px solid var(--glass-border);
+  transition:padding .4s var(--ease), background .4s var(--ease);
+}
+header.scrolled{ padding:13px 48px; background:rgba(6,7,13,0.85); }
+
+.logo{
+  display:flex; align-items:center; gap:12px;
+  font-family:'Orbitron'; font-weight:900; font-size:19px; letter-spacing:2px;
+}
+.logo-glyph{
+  width:34px; height:34px; position:relative; flex-shrink:0;
+}
+.logo-glyph svg{ width:100%; height:100%; }
+.logo span{ background:var(--grad-1); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.logo small{ font-family:'JetBrains Mono'; font-size:9px; letter-spacing:3px; color:var(--mist-dim); display:block; font-weight:400; margin-top:1px;}
+
+nav.main-nav{ display:flex; align-items:center; gap:6px; }
+.nav-link{
+  position:relative; padding:10px 18px; font-size:13.5px; font-weight:500;
+  color:var(--mist); letter-spacing:0.5px; border-radius:8px;
+  transition:color .3s, background .3s;
+}
+.nav-link::after{
+  content:''; position:absolute; left:18px; right:18px; bottom:6px; height:1px;
+  background:var(--grad-1); transform:scaleX(0); transform-origin:left;
+  transition:transform .35s var(--ease);
+}
+.nav-link:hover{ color:var(--white); background:rgba(255,255,255,0.04); }
+.nav-link:hover::after{ transform:scaleX(1); }
+.nav-link.active{ color:var(--white); }
+.nav-link.active::after{ transform:scaleX(1); }
+
+.nav-cta{
+  padding:11px 24px; border-radius:8px; font-size:13px; font-weight:600;
+  background:var(--grad-1); color:var(--void); letter-spacing:0.5px;
+  box-shadow:0 0 0 0 rgba(58,214,255,.5);
+  transition:box-shadow .4s, transform .25s;
+}
+.nav-cta:hover{ box-shadow:0 0 28px 2px rgba(58,214,255,.45); transform:translateY(-2px); }
+
+.nav-toggle{ display:none; flex-direction:column; gap:5px; width:28px; cursor:pointer; z-index:600; }
+.nav-toggle span{ height:2px; width:100%; background:var(--white); border-radius:2px; transition:.3s; }
+
+/* ============================================================
+   PAGE SYSTEM
+   ============================================================ */
+.page{
+  display:none; position:relative; z-index:2; min-height:100vh;
+}
+.page.active{
+  display:block;
+  animation:pageIn .7s var(--ease);
+}
+@keyframes pageIn{
+  from{ opacity:0; transform:translateY(24px) scale(.99); filter:blur(6px); }
+  to{ opacity:1; transform:translateY(0) scale(1); filter:blur(0); }
+}
+
+.wrap{ max-width:1320px; margin:0 auto; padding:0 48px; }
+section{ position:relative; padding:120px 0; }
+.eyebrow{
+  font-family:'JetBrains Mono'; font-size:12px; letter-spacing:4px; text-transform:uppercase;
+  color:var(--blue); display:flex; align-items:center; gap:10px; margin-bottom:18px; font-weight:500;
+}
+.eyebrow::before{ content:''; width:24px; height:1px; background:var(--blue); }
+
+.section-head{ max-width:680px; margin-bottom:64px; }
+.section-head h2{ font-size:clamp(32px,4vw,52px); line-height:1.1; font-weight:700; margin-bottom:14px; }
+.section-head p{ color:var(--mist); font-size:16px; line-height:1.7; font-weight:300; }
+
+.btn{
+  display:inline-flex; align-items:center; gap:10px; padding:16px 32px;
+  border-radius:10px; font-size:14px; font-weight:600; letter-spacing:0.5px;
+  position:relative; overflow:hidden; isolation:isolate; transition:transform .25s var(--ease);
+}
+.btn-primary{ background:var(--grad-1); color:var(--void); }
+.btn-primary::before{
+  content:''; position:absolute; inset:0; z-index:-1;
+  background:var(--grad-2); opacity:0; transition:opacity .4s;
+}
+.btn-primary:hover::before{ opacity:1; }
+.btn-primary:hover{ transform:translateY(-3px); }
+.btn-ghost{
+  background:rgba(255,255,255,0.04); color:var(--white); border:1px solid var(--glass-border);
+  backdrop-filter:blur(10px);
+}
+.btn-ghost:hover{ background:rgba(255,255,255,0.09); border-color:rgba(255,255,255,.2); transform:translateY(-3px); }
+.btn-glow{ box-shadow:0 0 40px rgba(58,214,255,.25); }
+
+/* ============================================================
+   HOME — HERO
+   ============================================================ */
+.hero{
+  min-height:100vh; display:flex; align-items:center; padding-top:120px; position:relative; overflow:hidden;
+}
+.hero-bg-shape{
+  position:absolute; top:-10%; right:-10%; width:60%; height:120%;
+  background:radial-gradient(circle, rgba(155,92,255,.25), transparent 65%);
+  filter:blur(40px); pointer-events:none; animation:floatShape 9s ease-in-out infinite;
+}
+@keyframes floatShape{ 0%,100%{ transform:translate(0,0);} 50%{ transform:translate(-30px,30px);} }
+
+.hero-content{ position:relative; z-index:3; max-width:760px; }
+.hero-tag{
+  display:inline-flex; align-items:center; gap:8px;
+  padding:8px 16px; border-radius:30px; background:var(--glass);
+  border:1px solid var(--glass-border); backdrop-filter:blur(10px);
+  font-family:'JetBrains Mono'; font-size:11.5px; letter-spacing:2px; color:var(--mist);
+  margin-bottom:28px;
+}
+.hero-tag .dot{ width:7px; height:7px; border-radius:50%; background:var(--red); box-shadow:0 0 10px var(--red); animation:pulse 1.6s infinite; }
+@keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:.3;} }
+
+.hero h1{
+  font-size:clamp(46px, 7.5vw, 96px); line-height:0.98; font-weight:900; margin-bottom:26px;
+}
+.hero h1 .line{ display:block; overflow:hidden; }
+.hero h1 .line span{ display:inline-block; transform:translateY(110%); animation:riseUp .9s var(--ease) forwards; }
+.hero h1 .line:nth-child(1) span{ animation-delay:.15s; }
+.hero h1 .line:nth-child(2) span{ animation-delay:.3s; background:var(--grad-1); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.hero h1 .line:nth-child(3) span{ animation-delay:.45s; }
+@keyframes riseUp{ to{ transform:translateY(0); } }
+
+.hero p.sub{
+  font-size:17px; color:var(--mist); line-height:1.7; max-width:520px; margin-bottom:40px; font-weight:300;
+  opacity:0; animation:fadeUp 1s var(--ease) .7s forwards;
+}
+.hero-actions{ display:flex; gap:18px; flex-wrap:wrap; opacity:0; animation:fadeUp 1s var(--ease) .85s forwards; }
+@keyframes fadeUp{ from{opacity:0; transform:translateY(18px);} to{opacity:1; transform:translateY(0);} }
+
+.hero-stats{
+  display:flex; gap:48px; margin-top:72px; flex-wrap:wrap;
+  opacity:0; animation:fadeUp 1s var(--ease) 1s forwards;
+}
+.hero-stats .stat strong{ font-family:'Orbitron'; font-size:30px; font-weight:700; display:block; background:var(--grad-1); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.hero-stats .stat span{ font-size:12px; color:var(--mist-dim); letter-spacing:1px; text-transform:uppercase; }
+
+.scroll-cue{
+  position:absolute; bottom:36px; left:50%; transform:translateX(-50%); z-index:3;
+  display:flex; flex-direction:column; align-items:center; gap:10px; color:var(--mist-dim);
+  font-family:'JetBrains Mono'; font-size:10px; letter-spacing:3px;
+}
+.scroll-cue .stick{ width:1px; height:36px; background:linear-gradient(var(--blue), transparent); animation:scrollPulse 1.8s infinite; }
+@keyframes scrollPulse{ 0%{transform:scaleY(0); transform-origin:top;} 50%{transform:scaleY(1); transform-origin:top;} 100%{transform:scaleY(0); transform-origin:bottom;} }
+
+/* ============================================================
+   3D TILT CARDS — generic
+   ============================================================ */
+.tilt-card{
+  perspective:1200px;
+}
+.tilt-card-inner{
+  transform-style:preserve-3d; transition:transform .15s ease-out;
+  position:relative; border-radius:18px; overflow:hidden;
+  background:var(--glass); border:1px solid var(--glass-border); backdrop-filter:blur(14px);
+}
+.tilt-card-inner::after{
+  content:''; position:absolute; inset:0; border-radius:18px;
+  background:linear-gradient(135deg, rgba(255,255,255,0.08), transparent 40%);
+  opacity:0; transition:opacity .3s; pointer-events:none;
+}
+.tilt-card:hover .tilt-card-inner::after{ opacity:1; }
+
+/* ============================================================
+   FEATURED GAMES — HOME
+   ============================================================ */
+.games-row{
+  display:grid; grid-template-columns:repeat(3, 1fr); gap:28px;
+}
+.game-card{ cursor:pointer; }
+.game-card .tilt-card-inner{ padding:0; }
+.game-card-media{
+  height:230px; position:relative; overflow:hidden;
+}
+.game-card-media img{ width:100%; height:100%; object-fit:cover; transition:transform .6s var(--ease); }
+.game-card:hover .game-card-media img{ transform:scale(1.1); }
+.game-card-media::before{
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(180deg, transparent 40%, rgba(6,7,13,.95) 100%);
+}
+.game-card-tag{
+  position:absolute; top:14px; left:14px; z-index:2;
+  font-family:'JetBrains Mono'; font-size:10.5px; letter-spacing:1.5px; padding:5px 10px;
+  border-radius:5px; background:rgba(6,7,13,0.7); border:1px solid var(--glass-border); color:var(--blue);
+}
+.game-card-body{ padding:22px 24px 26px; position:relative; }
+.game-card-body h3{ font-size:20px; margin-bottom:8px; }
+.game-card-meta{ display:flex; justify-content:space-between; align-items:center; margin-top:14px; }
+.game-rating{ display:flex; align-items:center; gap:6px; font-size:13px; color:var(--mist); }
+.game-rating .stars{ color:#ffc857; letter-spacing:1px; }
+.game-card-arrow{
+  width:36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  background:rgba(255,255,255,0.06); transition:background .3s, transform .3s;
+}
+.game-card:hover .game-card-arrow{ background:var(--grad-1); transform:rotate(45deg); }
+.game-card-arrow svg{ width:16px; height:16px; }
+
+/* WHY CHOOSE US */
+.why-grid{
+  display:grid; grid-template-columns:repeat(4, 1fr); gap:1px;
+  background:var(--glass-border); border-radius:20px; overflow:hidden; border:1px solid var(--glass-border);
+}
+.why-item{
+  background:var(--ink); padding:42px 32px; position:relative; transition:background .4s;
+}
+.why-item:hover{ background:var(--ink-2); }
+.why-icon{
+  width:50px; height:50px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(135deg, rgba(58,214,255,.12), rgba(155,92,255,.12)); margin-bottom:22px;
+}
+.why-icon svg{ width:24px; height:24px; stroke:var(--blue); }
+.why-item h3{ font-size:18px; margin-bottom:10px; font-weight:600; }
+.why-item p{ font-size:14px; color:var(--mist); line-height:1.65; font-weight:300; }
+.why-item .num{ position:absolute; top:36px; right:32px; font-family:'JetBrains Mono'; font-size:12px; color:var(--mist-dim); }
+
+/* FOOTER */
+footer{
+  border-top:1px solid var(--glass-border); padding:72px 0 32px; position:relative; z-index:2;
+}
+.footer-top{ display:grid; grid-template-columns:1.6fr 1fr 1fr 1fr; gap:48px; margin-bottom:60px; }
+.footer-brand p{ color:var(--mist); font-size:14px; line-height:1.7; margin-top:18px; max-width:300px; font-weight:300; }
+.footer-col h4{ font-size:13px; letter-spacing:2px; text-transform:uppercase; color:var(--mist-dim); margin-bottom:20px; font-weight:500; }
+.footer-col a{ display:block; color:var(--mist); font-size:14px; margin-bottom:13px; transition:color .25s, padding-left .25s; }
+.footer-col a:hover{ color:var(--blue); padding-left:4px; }
+.footer-bottom{
+  display:flex; justify-content:space-between; align-items:center; padding-top:28px;
+  border-top:1px solid var(--glass-border); flex-wrap:wrap; gap:16px;
+}
+.footer-bottom span{ font-size:13px; color:var(--mist-dim); }
+.social-row{ display:flex; gap:12px; }
+.social-row a{
+  width:38px; height:38px; border-radius:9px; display:flex; align-items:center; justify-content:center;
+  background:rgba(255,255,255,0.04); border:1px solid var(--glass-border); transition:.3s;
+}
+.social-row a:hover{ background:var(--grad-1); transform:translateY(-3px); }
+.social-row a svg{ width:16px; height:16px; }
+
+/* ============================================================
+   GAMES PAGE
+   ============================================================ */
+.games-hero{ padding:170px 0 60px; }
+.games-hero h1{ font-size:clamp(40px,6vw,68px); font-weight:800; margin-bottom:16px; }
+.games-hero p{ color:var(--mist); max-width:560px; font-size:16px; font-weight:300; line-height:1.7; }
+
+.filters-bar{
+  display:flex; align-items:center; gap:18px; flex-wrap:wrap; margin:48px 0 50px;
+  padding:18px 22px; border-radius:14px; background:var(--glass); border:1px solid var(--glass-border); backdrop-filter:blur(14px);
+}
+.search-box{ flex:1; min-width:220px; display:flex; align-items:center; gap:12px; padding:0 6px; }
+.search-box svg{ width:18px; height:18px; stroke:var(--mist-dim); flex-shrink:0; }
+.search-box input{
+  background:none; border:none; outline:none; color:var(--white); font-size:15px; width:100%;
+  font-family:'Space Grotesk'; padding:8px 0;
+}
+.search-box input::placeholder{ color:var(--mist-dim); }
+.chip-row{ display:flex; gap:10px; flex-wrap:wrap; }
+.chip{
+  padding:9px 18px; border-radius:30px; font-size:12.5px; font-weight:500; letter-spacing:0.5px;
+  background:rgba(255,255,255,0.04); border:1px solid var(--glass-border); color:var(--mist); transition:.3s;
+}
+.chip:hover{ color:var(--white); border-color:rgba(255,255,255,.25); }
+.chip.active{ background:var(--grad-1); color:var(--void); border-color:transparent; }
+
+.spotlight{
+  position:relative; border-radius:24px; overflow:hidden; margin-bottom:80px;
+  border:1px solid var(--glass-border); min-height:420px; display:flex; align-items:center;
+}
+.spotlight img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:0; }
+.spotlight::before{
+  content:''; position:absolute; inset:0; z-index:1;
+  background:linear-gradient(90deg, rgba(6,7,13,.96) 20%, rgba(6,7,13,.55) 60%, rgba(6,7,13,.2) 100%);
+}
+.spotlight-content{ position:relative; z-index:2; padding:60px; max-width:560px; }
+.spotlight-tag{
+  display:inline-block; padding:6px 14px; border-radius:20px; font-family:'JetBrains Mono'; font-size:11px;
+  letter-spacing:2px; background:var(--red); color:var(--white); margin-bottom:20px;
+}
+.spotlight-content h2{ font-size:clamp(30px,4.5vw,48px); margin-bottom:16px; line-height:1.05; }
+.spotlight-content p{ color:var(--mist); font-size:15px; line-height:1.7; margin-bottom:28px; font-weight:300; }
+.spotlight-meta{ display:flex; gap:28px; margin-bottom:30px; flex-wrap:wrap; }
+.spotlight-meta div{ font-size:12px; color:var(--mist-dim); letter-spacing:1px; text-transform:uppercase; }
+.spotlight-meta strong{ display:block; font-family:'Orbitron'; font-size:16px; color:var(--white); margin-top:4px; font-weight:600; }
+
+.games-grid{
+  display:grid; grid-template-columns:repeat(3, 1fr); gap:28px; margin-bottom:30px;
+}
+.no-results{ text-align:center; padding:80px 0; color:var(--mist-dim); display:none; }
+.no-results.show{ display:block; }
+
+/* ============================================================
+   CONTACT PAGE
+   ============================================================ */
+.contact-hero{ padding:170px 0 0; }
+.contact-grid{
+  display:grid; grid-template-columns:1fr 1.1fr; gap:60px; align-items:start; margin-top:60px;
+}
+.contact-info-card{
+  background:var(--glass); border:1px solid var(--glass-border); border-radius:20px; padding:40px;
+  backdrop-filter:blur(14px); margin-bottom:24px;
+}
+.contact-info-card h3{ font-size:18px; margin-bottom:24px; }
+.info-row{ display:flex; gap:16px; margin-bottom:22px; align-items:flex-start; }
+.info-row .ic{
+  width:42px; height:42px; border-radius:11px; background:linear-gradient(135deg, rgba(58,214,255,.12), rgba(155,92,255,.12));
+  display:flex; align-items:center; justify-content:center; flex-shrink:0;
+}
+.info-row .ic svg{ width:19px; height:19px; stroke:var(--blue); }
+.info-row div span{ display:block; font-size:11px; color:var(--mist-dim); letter-spacing:1.5px; text-transform:uppercase; margin-bottom:4px; }
+.info-row div strong{ font-size:15px; font-weight:500; }
+
+.social-card{ display:flex; gap:12px; flex-wrap:wrap; }
+
+.form-card{
+  background:var(--glass); border:1px solid var(--glass-border); border-radius:22px; padding:46px;
+  backdrop-filter:blur(14px); position:relative; overflow:hidden;
+}
+.form-card h2{ font-size:26px; margin-bottom:8px; }
+.form-card > p{ color:var(--mist); font-size:14px; margin-bottom:32px; font-weight:300; }
+.form-grid{ display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+.field{ margin-bottom:22px; position:relative; }
+.field.full{ grid-column:1 / -1; }
+.field label{ display:block; font-size:12px; letter-spacing:1px; color:var(--mist-dim); text-transform:uppercase; margin-bottom:9px; }
+.field input, .field select, .field textarea{
+  width:100%; background:rgba(255,255,255,0.03); border:1px solid var(--glass-border); border-radius:10px;
+  padding:14px 16px; color:var(--white); font-family:'Space Grotesk'; font-size:14.5px; outline:none;
+  transition:border-color .3s, background .3s;
+}
+.field select{ cursor:pointer; }
+.field select option{ background:var(--ink); }
+.field textarea{ resize:vertical; min-height:110px; }
+.field input:focus, .field select:focus, .field textarea:focus{ border-color:var(--blue); background:rgba(58,214,255,0.04); }
+.field .err{ font-size:12px; color:var(--red); margin-top:7px; display:none; font-weight:500; }
+.field.invalid input, .field.invalid textarea{ border-color:var(--red); }
+.field.invalid .err{ display:block; }
+.field.valid input, .field.valid textarea{ border-color:rgba(58,214,255,.45); }
+
+.submit-btn{ width:100%; justify-content:center; margin-top:10px; font-size:15px; padding:17px; }
+
+.success-overlay{
+  position:absolute; inset:0; z-index:10; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  background:rgba(6,7,13,0.92); backdrop-filter:blur(10px); opacity:0; visibility:hidden; transition:.4s;
+  text-align:center; padding:40px;
+}
+.success-overlay.show{ opacity:1; visibility:visible; }
+.success-check{
+  width:80px; height:80px; border-radius:50%; border:2px solid var(--blue); display:flex; align-items:center; justify-content:center;
+  margin-bottom:24px; position:relative;
+}
+.success-check svg{ width:34px; height:34px; }
+.success-check path{
+  stroke:var(--blue); stroke-width:3; fill:none; stroke-dasharray:40; stroke-dashoffset:40;
+}
+.success-overlay.show .success-check path{ animation:drawCheck .6s ease forwards .2s; }
+@keyframes drawCheck{ to{ stroke-dashoffset:0; } }
+.success-overlay h3{ font-size:22px; margin-bottom:10px; }
+.success-overlay p{ color:var(--mist); font-size:14px; max-width:320px; }
+
+/* FAQ */
+.faq-section{ margin-top:130px; }
+.faq-list{ max-width:800px; }
+.faq-item{
+  border-bottom:1px solid var(--glass-border); padding:26px 0; cursor:pointer;
+}
+.faq-q{ display:flex; justify-content:space-between; align-items:center; font-size:17px; font-weight:500; }
+.faq-q .plus{
+  width:28px; height:28px; border-radius:50%; border:1px solid var(--glass-border); flex-shrink:0;
+  display:flex; align-items:center; justify-content:center; transition:transform .35s var(--ease), background .3s; margin-left:20px;
+}
+.faq-item.open .faq-q .plus{ transform:rotate(135deg); background:var(--grad-1); border-color:transparent; }
+.faq-a{
+  max-height:0; overflow:hidden; transition:max-height .4s var(--ease), opacity .3s;
+  color:var(--mist); font-size:14.5px; line-height:1.7; font-weight:300; opacity:0;
+}
+.faq-item.open .faq-a{ max-height:200px; opacity:1; margin-top:16px; }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 1080px){
+  .games-row, .games-grid{ grid-template-columns:repeat(2,1fr); }
+  .why-grid{ grid-template-columns:repeat(2,1fr); }
+  .footer-top{ grid-template-columns:1fr 1fr; gap:36px; }
+  .contact-grid{ grid-template-columns:1fr; }
+}
+@media (max-width: 900px){
+  header{ padding:18px 24px; }
+  nav.main-nav{
+    position:fixed; top:0; right:0; height:100vh; width:78%; max-width:340px;
+    background:rgba(6,7,13,0.98); backdrop-filter:blur(20px);
+    flex-direction:column; align-items:flex-start; justify-content:center; gap:8px;
+    padding:40px; transform:translateX(100%); transition:transform .45s var(--ease);
+    border-left:1px solid var(--glass-border);
+  }
+  nav.main-nav.open{ transform:translateX(0); }
+  .nav-link{ width:100%; padding:16px 10px; font-size:16px; }
+  .nav-cta{ margin-top:20px; }
+  .nav-toggle{ display:flex; }
+  .nav-toggle.open span:nth-child(1){ transform:translateY(7px) rotate(45deg); }
+  .nav-toggle.open span:nth-child(2){ opacity:0; }
+  .nav-toggle.open span:nth-child(3){ transform:translateY(-7px) rotate(-45deg); }
+}
+@media (max-width: 760px){
+  .wrap{ padding:0 24px; }
+  section{ padding:80px 0; }
+  .hero{ padding-top:150px; }
+  .hero-stats{ gap:30px; }
+  .games-row, .games-grid{ grid-template-columns:1fr; }
+  .why-grid{ grid-template-columns:1fr; }
+  .footer-top{ grid-template-columns:1fr; gap:40px; }
+  .form-grid{ grid-template-columns:1fr; }
+  .spotlight-content{ padding:36px; }
+  .spotlight{ min-height:auto; padding:60px 0; }
+  .filters-bar{ flex-direction:column; align-items:stretch; }
+}
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-mark">
+    <div class="ring"></div>
+    <div class="ring"></div>
+  </div>
+  <div class="loader-text">NEXUS FORGE</div>
+  <div class="loader-bar"><span></span></div>
+</div>
+
+<!-- BACKGROUND LAYERS -->
+<canvas id="bg-canvas"></canvas>
+<div class="grid-overlay"></div>
+<div class="noise-overlay"></div>
+
+<!-- NAVIGATION -->
+<header id="site-header">
+  <a href="#" class="logo" data-nav="home">
+    <span class="logo-glyph">
+      <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="logoGrad" x1="0" y1="0" x2="40" y2="40">
+            <stop offset="0%" stop-color="#3ad6ff"/>
+            <stop offset="100%" stop-color="#9b5cff"/>
+          </linearGradient>
+        </defs>
+        <polygon points="20,2 38,12 38,28 20,38 2,28 2,12" stroke="url(#logoGrad)" stroke-width="2" fill="rgba(58,214,255,0.06)"/>
+        <!-- gamepad mark -->
+        <path d="M12 17.5c0-2.2 1.8-4 4-4h8c2.2 0 4 1.8 4 4v4.2c0 1.6-1.3 2.8-2.8 2.6-.7-.1-1.3-.5-1.7-1.1l-.8-1.2c-.4-.6-1-.9-1.7-.9h-2c-.7 0-1.3.3-1.7.9l-.8 1.2c-.4.6-1 1-1.7 1.1-1.5.2-2.8-1-2.8-2.6V17.5z" fill="url(#logoGrad)"/>
+        <circle cx="16" cy="18.3" r="0.9" fill="#06070d"/>
+        <rect x="15.1" y="19.6" width="1.8" height="0.9" rx="0.3" fill="#06070d"/>
+        <rect x="22.7" y="17.4" width="0.9" height="1.8" rx="0.3" fill="#06070d"/>
+        <rect x="22" y="18.1" width="2.3" height="0.9" rx="0.3" fill="#06070d"/>
+      </svg>
+    </span>
+    <span style="display:flex; flex-direction:column;">
+      <span>NEXUS<span style="color:#f4f6fb;-webkit-text-fill-color:#f4f6fb;">FORGE</span></span>
+      <small>INTERACTIVE STUDIOS</small>
+    </span>
+  </a>
+
+  <nav class="main-nav" id="main-nav">
+    <a href="#" class="nav-link active" data-nav="home">Home</a>
+    <a href="#" class="nav-link" data-nav="games">Games</a>
+    <a href="#" class="nav-link" data-nav="contact">Contact</a>
+    <a href="#" class="nav-cta" data-nav="games">Play Now</a>
+  </nav>
+
+  <div class="nav-toggle" id="nav-toggle">
+    <span></span><span></span><span></span>
+  </div>
+</header>
+
+<!-- ============================================================
+     PAGE 1 — HOME
+     ============================================================ -->
+<main>
+<div class="page active" id="page-home">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-bg-shape"></div>
+    <div class="wrap">
+      <div class="hero-content">
+        <div class="hero-tag"><span class="dot"></span> NOW SHIPPING — ORDER 4 EXPANSION LIVE</div>
+        <h1>
+          <span class="line"><span>WE BUILD</span></span>
+          <span class="line"><span>WORLDS THAT</span></span>
+          <span class="line"><span>DON'T EXIST YET</span></span>
+        </h1>
+        <p class="sub">NexusForge is an independent AAA studio crafting cinematic, physics-driven universes for the next generation of players — across console, PC, and cloud.</p>
+        <div class="hero-actions">
+          <a href="#" class="btn btn-primary btn-glow" data-nav="games">Explore Our Games</a>
+          <a href="#" class="btn btn-ghost" data-nav="contact">Get In Touch</a>
+        </div>
+        <div class="hero-stats">
+          <div class="stat"><strong data-count="14">0</strong><span>Titles Shipped</span></div>
+          <div class="stat"><strong data-count="86">0</strong><span>Million Players</span></div>
+          <div class="stat"><strong data-count="27">0</strong><span>Industry Awards</span></div>
+          <div class="stat"><strong data-count="9">0</strong><span>Studios Worldwide</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="scroll-cue"><span>SCROLL</span><span class="stick"></span></div>
+  </section>
+
+  <!-- FEATURED GAMES -->
+  <section id="featured">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow">Featured Catalogue</div>
+        <h2>Trending in the Forge</h2>
+        <p>Three flagship universes, each pushing rendering, narrative, and multiplayer design into territory no engine has reached before.</p>
+      </div>
+
+      <div class="games-row" id="home-games-row"></div>
+    </div>
+  </section>
+
+  <!-- WHY CHOOSE US -->
+  <section id="why">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="eyebrow">Why NexusForge</div>
+        <h2>Built different, by design</h2>
+        <p>Four principles guide every project that leaves the studio floor.</p>
+      </div>
+
+      <div class="why-grid">
+        <div class="why-item">
+          <span class="num mono">01</span>
+          <div class="why-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg></div>
+          <h3>Proprietary Engine</h3>
+          <p>Forge Engine 5 renders volumetric light, destructible terrain, and 40,000 NPCs in a single frame without dropping below 90fps.</p>
+        </div>
+        <div class="why-item">
+          <span class="num mono">02</span>
+          <div class="why-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></div>
+          <h3>Live Service Excellence</h3>
+          <p>Every title ships with a decade-long content roadmap, built by teams who treat launch day as chapter one, not the finale.</p>
+        </div>
+        <div class="why-item">
+          <span class="num mono">03</span>
+          <div class="why-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+          <h3>Community-Led Design</h3>
+          <p>Our players sit inside the design loop. Public test realms shape balance, story arcs, and even what gets cut.</p>
+        </div>
+        <div class="why-item">
+          <span class="num mono">04</span>
+          <div class="why-icon"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-12V5l-8-3-8 3v5c0 8 8 12 8 12z"/></svg></div>
+          <h3>Trust & Fair Play</h3>
+          <p>Zero pay-to-win mechanics across our catalogue. Independently audited anti-cheat, every season, every title.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ============================================================
+     PAGE 2 — GAMES
+     ============================================================ -->
+<div class="page" id="page-games">
+
+  <section class="games-hero">
+    <div class="wrap">
+      <div class="eyebrow">Full Catalogue</div>
+      <h1>Every world we've shipped</h1>
+      <p>Filter by genre, search by name, or dive straight into this season's spotlight title below.</p>
+    </div>
+  </section>
+
+  <section style="padding-top:0;">
+    <div class="wrap">
+
+      <!-- Spotlight -->
+      <div class="spotlight" id="spotlight"></div>
+
+      <!-- Filters -->
+      <div class="filters-bar">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="text" id="search-input" placeholder="Search games by title...">
+        </div>
+        <div class="chip-row" id="chip-row"></div>
+      </div>
+
+      <!-- Grid -->
+      <div class="games-grid" id="games-grid"></div>
+      <div class="no-results" id="no-results">
+        <h3 style="font-family:'Orbitron'; margin-bottom:10px;">No games found</h3>
+        <p>Try a different search term or category.</p>
+      </div>
+
+    </div>
+  </section>
+
+</div>
+
+<!-- ============================================================
+     PAGE 3 — CONTACT
+     ============================================================ -->
+<div class="page" id="page-contact">
+
+  <section class="contact-hero">
+    <div class="wrap">
+      <div class="eyebrow">Let's Talk</div>
+      <h1 style="font-size:clamp(40px,6vw,68px); font-weight:800;">Get in touch with the Forge</h1>
+      <p style="color:var(--mist); max-width:560px; font-size:16px; font-weight:300; line-height:1.7; margin-top:16px;">
+        Press, partnerships, careers, or player support — our team replies within one business day.
+      </p>
+
+      <div class="contact-grid">
+        <!-- Info column -->
+        <div>
+          <div class="contact-info-card">
+            <h3>Studio Information</h3>
+            <div class="info-row">
+              <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 1 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></div>
+              <div><span>Headquarters</span><strong>4500 Helix Avenue, Austin, TX 78701</strong></div>
+            </div>
+            <div class="info-row">
+              <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.81.3 1.6.54 2.37a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.77.24 1.56.42 2.37.54A2 2 0 0 1 22 16.92z"/></svg></div>
+              <div><span>Phone</span><strong>03216944678</strong></div>
+            </div>
+            <div class="info-row">
+              <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z" opacity="0"/><path d="M22 6 12 13 2 6"/><path d="M2 6h20v12H2z"/></svg></div>
+              <div><span>Email</span><strong>abdullahraj2107@gmail.com</strong></div>
+            </div>
+            <div class="info-row">
+              <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div>
+              <div><span> Gaming Studio Hours</span><strong>Mon–Fri · 9:00 am–20:00 pm CST</strong></div>
+            </div>
+          </div>
+
+          <div class="contact-info-card">
+            <h3>Follow the Forge</h3>
+            <div class="social-card">
+              <a href="#" class="social-row-link" style="width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.04);border:1px solid var(--glass-border);" onmouseover="this.style.background='linear-gradient(135deg,#3ad6ff,#9b5cff)'" onmouseout="this.style.background='rgba(255,255,255,0.04)'">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M22 5.92a8.4 8.4 0 0 1-2.36.65 4.13 4.13 0 0 0 1.8-2.27 8.2 8.2 0 0 1-2.6 1 4.1 4.1 0 0 0-7 3.74A11.65 11.65 0 0 1 3.4 4.6a4.1 4.1 0 0 0 1.27 5.47A4.07 4.07 0 0 1 2.8 9.5a4.1 4.1 0 0 0 3.3 4.03 4.1 4.1 0 0 1-1.86.07 4.1 4.1 0 0 0 3.83 2.85A8.23 8.23 0 0 1 2 18.4a11.6 11.6 0 0 0 6.29 1.85c7.55 0 11.68-6.26 11.68-11.68l-.01-.53A8.4 8.4 0 0 0 22 5.92z"/></svg>
+              </a>
+              <a href="#" style="width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.04);border:1px solid var(--glass-border);" onmouseover="this.style.background='linear-gradient(135deg,#3ad6ff,#9b5cff)'" onmouseout="this.style.background='rgba(255,255,255,0.04)'">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.58 2 12.25c0 4.5 2.87 8.32 6.84 9.67.5.1.68-.22.68-.49v-1.91c-2.78.62-3.37-1.36-3.37-1.36-.46-1.18-1.11-1.5-1.11-1.5-.91-.63.07-.62.07-.62 1 .07 1.53 1.05 1.53 1.05.9 1.55 2.36 1.1 2.94.84.09-.65.35-1.1.63-1.36-2.22-.26-4.56-1.13-4.56-5.02 0-1.11.39-2.01 1.03-2.72-.1-.26-.45-1.31.1-2.73 0 0 .84-.27 2.76 1.04a9.4 9.4 0 0 1 5.02 0c1.92-1.31 2.76-1.04 2.76-1.04.55 1.42.2 2.47.1 2.73.64.71 1.03 1.61 1.03 2.72 0 3.9-2.35 4.76-4.58 5.01.36.32.68.94.68 1.9v2.82c0 .27.18.6.69.49A10.27 10.27 0 0 0 22 12.25C22 6.58 17.52 2 12 2z"/></svg>
+              </a>
+              <a href="#" style="width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.04);border:1px solid var(--glass-border);" onmouseover="this.style.background='linear-gradient(135deg,#3ad6ff,#9b5cff)'" onmouseout="this.style.background='rgba(255,255,255,0.04)'">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M19.5 3h-15A1.5 1.5 0 0 0 3 4.5v15A1.5 1.5 0 0 0 4.5 21h15a1.5 1.5 0 0 0 1.5-1.5v-15A1.5 1.5 0 0 0 19.5 3zM8.6 18H6V9.7h2.6V18zM7.3 8.6a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM18 18h-2.6v-4.2c0-1-.36-1.7-1.27-1.7-.7 0-1.1.47-1.28.92-.07.16-.08.39-.08.62V18H10.2s.04-7.5 0-8.3h2.6v1.18c.34-.53 1-1.28 2.4-1.28 1.76 0 3.07 1.15 3.07 3.6V18z"/></svg>
+              </a>
+              <a href="#" style="width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.04);border:1px solid var(--glass-border);" onmouseover="this.style.background='linear-gradient(135deg,#3ad6ff,#9b5cff)'" onmouseout="this.style.background='rgba(255,255,255,0.04)'">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M21.6 7.2s-.2-1.5-.8-2.1c-.8-.8-1.7-.8-2.1-.9C15.9 4 12 4 12 4s-3.9 0-6.7.2c-.4.1-1.3.1-2.1.9-.6.6-.8 2.1-.8 2.1S2.2 9 2.2 10.7v1.5c0 1.8.2 3.6.2 3.6s.2 1.5.8 2.1c.8.8 1.9.8 2.4.9 1.7.2 7.4.2 7.4.2s3.9 0 6.7-.2c.4-.1 1.3-.1 2.1-.9.6-.6.8-2.1.8-2.1s.2-1.8.2-3.6v-1.5c0-1.8-.2-3.5-.2-3.5zM9.9 14.6V8.9l5.4 2.9-5.4 2.8z"/></svg>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Form column -->
+        <div class="form-card">
+          <div class="success-overlay" id="success-overlay">
+            <div class="success-check">
+              <svg viewBox="0 0 24 24"><path d="M4 12l5 5 11-11"/></svg>
+            </div>
+            <h3>Message sent</h3>
+            <p>Thanks for reaching out — a member of the NexusForge team will respond within one business day.</p>
+            <a href="#" class="btn btn-ghost" style="margin-top:24px;" id="success-close">Send another message</a>
+          </div>
+
+          <h2>Send us a message</h2>
+          <p>Fields marked with an asterisk are required.</p>
+
+          <form id="contact-form" novalidate>
+            <div class="form-grid">
+              <div class="field" data-field="name">
+                <label>Full Name *</label>
+                <input type="text" name="name" placeholder="Name">
+                <span class="err">Please enter your full name.</span>
+              </div>
+              <div class="field" data-field="email">
+                <label>Email Address *</label>
+                <input type="email" name="email" placeholder="Email">
+                <span class="err">Please enter a valid email address.</span>
+              </div>
+            </div>
+
+            <div class="field" data-field="subject">
+              <label>Subject *</label>
+              <select name="subject">
+                <option value="">Select a topic</option>
+                <option value="press">Press & Media</option>
+                <option value="careers">Careers</option>
+                <option value="partnership">Business Partnership</option>
+                <option value="support">Player Support</option>
+                <option value="other">Other</option>
+              </select>
+              <span class="err">Please select a subject.</span>
+            </div>
+
+            <div class="field full" data-field="message">
+              <label>Message *</label>
+              <textarea name="message" placeholder="Tell us a bit about what you'd like to discuss..."></textarea>
+              <span class="err">Your message should be at least 20 characters.</span>
+            </div>
+
+            <button type="submit" class="btn btn-primary submit-btn btn-glow">Send Message</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- FAQ -->
+      <div class="faq-section">
+        <div class="section-head">
+          <div class="eyebrow">Frequently Asked</div>
+          <h2>Common questions</h2>
+        </div>
+        <div class="faq-list" id="faq-list"></div>
+      </div>
+
+    </div>
+  </section>
+
+</div>
+</main>
+
+<!-- FOOTER (shared) -->
+<footer>
+  <div class="wrap">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <div class="logo">
+          <span class="logo-glyph">
+            <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <polygon points="20,2 38,12 38,28 20,38 2,28 2,12" stroke="#3ad6ff" stroke-width="2" fill="rgba(58,214,255,0.06)"/>
+              <path d="M12 17.5c0-2.2 1.8-4 4-4h8c2.2 0 4 1.8 4 4v4.2c0 1.6-1.3 2.8-2.8 2.6-.7-.1-1.3-.5-1.7-1.1l-.8-1.2c-.4-.6-1-.9-1.7-.9h-2c-.7 0-1.3.3-1.7.9l-.8 1.2c-.4.6-1 1-1.7 1.1-1.5.2-2.8-1-2.8-2.6V17.5z" fill="#3ad6ff"/>
+              <circle cx="16" cy="18.3" r="0.9" fill="#06070d"/>
+              <rect x="15.1" y="19.6" width="1.8" height="0.9" rx="0.3" fill="#06070d"/>
+              <rect x="22.7" y="17.4" width="0.9" height="1.8" rx="0.3" fill="#06070d"/>
+              <rect x="22" y="18.1" width="2.3" height="0.9" rx="0.3" fill="#06070d"/>
+            </svg>
+          </span>
+          <span>NEXUS<span style="-webkit-text-fill-color:#f4f6fb;">FORGE</span></span>
+        </div>
+        <p>An independent AAA studio building cinematic, physics-driven worlds for the next generation of players.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Studio</h4>
+        <a href="#" data-nav="home">About Us</a>
+        <a href="#">Careers</a>
+        <a href="#">Newsroom</a>
+        <a href="#" data-nav="contact">Contact</a>
+      </div>
+      <div class="footer-col">
+        <h4>Games</h4>
+        <a href="#" data-nav="games">Full Catalogue</a>
+        <a href="#" data-nav="games">Spotlight</a>
+        <a href="#">System Requirements</a>
+        <a href="#">Support</a>
+      </div>
+      <div class="footer-col">
+        <h4>Legal</h4>
+        <a href="#">Privacy Policy</a>
+        <a href="#">Terms of Service</a>
+        <a href="#">Cookie Settings</a>
+        <a href="#">EULA</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 NexusForge Interactive Studios. All rights reserved.</span>
+      <div class="social-row">
+        <a href="#"><svg viewBox="0 0 24 24" fill="#aab3c8"><path d="M22 5.92a8.4 8.4 0 0 1-2.36.65 4.13 4.13 0 0 0 1.8-2.27 8.2 8.2 0 0 1-2.6 1 4.1 4.1 0 0 0-7 3.74A11.65 11.65 0 0 1 3.4 4.6a4.1 4.1 0 0 0 1.27 5.47A4.07 4.07 0 0 1 2.8 9.5a4.1 4.1 0 0 0 3.3 4.03 4.1 4.1 0 0 1-1.86.07 4.1 4.1 0 0 0 3.83 2.85A8.23 8.23 0 0 1 2 18.4a11.6 11.6 0 0 0 6.29 1.85c7.55 0 11.68-6.26 11.68-11.68l-.01-.53A8.4 8.4 0 0 0 22 5.92z"/></svg></a>
+        <a href="#"><svg viewBox="0 0 24 24" fill="#aab3c8"><path d="M12 2C6.48 2 2 6.58 2 12.25c0 4.5 2.87 8.32 6.84 9.67.5.1.68-.22.68-.49v-1.91c-2.78.62-3.37-1.36-3.37-1.36-.46-1.18-1.11-1.5-1.11-1.5-.91-.63.07-.62.07-.62 1 .07 1.53 1.05 1.53 1.05.9 1.55 2.36 1.1 2.94.84.09-.65.35-1.1.63-1.36-2.22-.26-4.56-1.13-4.56-5.02 0-1.11.39-2.01 1.03-2.72-.1-.26-.45-1.31.1-2.73 0 0 .84-.27 2.76 1.04a9.4 9.4 0 0 1 5.02 0c1.92-1.31 2.76-1.04 2.76-1.04.55 1.42.2 2.47.1 2.73.64.71 1.03 1.61 1.03 2.72 0 3.9-2.35 4.76-4.58 5.01.36.32.68.94.68 1.9v2.82c0 .27.18.6.69.49A10.27 10.27 0 0 0 22 12.25C22 6.58 17.52 2 12 2z"/></svg></a>
+        <a href="#"><svg viewBox="0 0 24 24" fill="#aab3c8"><path d="M19.5 3h-15A1.5 1.5 0 0 0 3 4.5v15A1.5 1.5 0 0 0 4.5 21h15a1.5 1.5 0 0 0 1.5-1.5v-15A1.5 1.5 0 0 0 19.5 3zM8.6 18H6V9.7h2.6V18zM7.3 8.6a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zM18 18h-2.6v-4.2c0-1-.36-1.7-1.27-1.7-.7 0-1.1.47-1.28.92-.07.16-.08.39-.08.62V18H10.2s.04-7.5 0-8.3h2.6v1.18c.34-.53 1-1.28 2.4-1.28 1.76 0 3.07 1.15 3.07 3.6V18z"/></svg></a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ============================================================
+   NEXUS FORGE — APPLICATION SCRIPT
+   ============================================================ */
+(function(){
+  'use strict';
+
+  /* ---------- GAME DATA ---------- */
+  // Gaming-themed placeholder images (tagged queries) — swap with your own game art/screenshots anytime.
+  const img = (tags, w, h) => `https://loremflickr.com/${w}/${h}/${tags}?lock=${Math.floor(Math.random()*9999)}`;
+
+  const GAMES = [
+    { id:1, title:"ECHO PROTOCOL", genre:"sci-fi", category:"Open World Sci-Fi", rating:4.9, date:"Mar 2026", desc:"A neon-drenched open world where every choice rewrites the city's memory engine.", img:img('cyberpunk,videogame,neon',900,600), tag:"NEW RELEASE" },
+    { id:2, title:"IRON DOMINION", genre:"strategy", category:"Tactical Strategy", rating:4.7, date:"Nov 2025", desc:"Command armies across a fractured empire in real-time tactical warfare.", img:img('warfare,army,battle',900,600), tag:"AWARD WINNER" },
+    { id:3, title:"VOID RUNNERS", genre:"racing", category:"Anti-Grav Racing", rating:4.6, date:"Jul 2025", desc:"Zero-gravity racing through collapsing space stations at 900 km/h.", img:img('spaceship,scifi,racing',900,600), tag:"FAN FAVORITE" },
+    { id:4, title:"ASHFALL CHRONICLES", genre:"rpg", category:"Dark Fantasy RPG", rating:4.8, date:"Jan 2026", desc:"A branching dark-fantasy epic across five kingdoms and three timelines.", img:img('fantasy,knight,dark', 900,600), tag:"TRENDING" },
+    { id:5, title:"STEEL HORIZON", genre:"shooter", category:"Tactical Shooter", rating:4.5, date:"Sep 2025", desc:"120-player tactical extraction shooter set in a collapsed megacity.", img:img('soldier,shooter,city',900,600), tag:"MULTIPLAYER" },
+    { id:6, title:"LUMEN ODYSSEY", genre:"adventure", category:"Narrative Adventure", rating:4.9, date:"May 2026", desc:"A hand-crafted narrative adventure about a lighthouse keeper at the edge of reality.", img:img('lighthouse,adventure,fantasy',900,600), tag:"CRITICS' CHOICE" },
+    { id:7, title:"CRIMSON ARENA", genre:"shooter", category:"Arena Shooter", rating:4.4, date:"Feb 2025", desc:"Fast, brutal, 4v4 arena combat built for esports from day one.", img:img('arena,esports,combat',900,600), tag:"ESPORTS" },
+    { id:8, title:"NIGHTFALL KEEP", genre:"rpg", category:"Co-op Survival RPG", rating:4.6, date:"Oct 2025", desc:"Build, defend, and survive an endless siege with up to 4 players.", img:img('castle,siege,fantasy',900,600), tag:"CO-OP" },
+    { id:9, title:"AURORA DRIFT", genre:"racing", category:"Open World Racing", rating:4.3, date:"Apr 2025", desc:"An open-world racing playground stretched across a frozen northern continent.", img:img('snow,car,racing',900,600), tag:"OPEN WORLD" },
+  ];
+
+  const SPOTLIGHT = GAMES[0];
+
+  /* ---------- STAR RATING HELPER ---------- */
+  function starString(rating){
+    const full = Math.round(rating);
+    return '★'.repeat(full) + '☆'.repeat(5-full);
+  }
+
+  /* ---------- RENDER: HOME FEATURED GAMES ---------- */
+  function renderHomeGames(){
+    const row = document.getElementById('home-games-row');
+    const featured = [GAMES[0], GAMES[3], GAMES[5]];
+    row.innerHTML = featured.map(g => `
+      <div class="game-card tilt-card" data-id="${g.id}">
+        <div class="tilt-card-inner">
+          <div class="game-card-media">
+            <span class="game-card-tag">${g.tag}</span>
+            <img src="${g.img}" alt="${g.title}" loading="lazy">
+          </div>
+          <div class="game-card-body">
+            <h3>${g.title}</h3>
+            <p style="color:var(--mist); font-size:13.5px; font-weight:300;">${g.category}</p>
+            <div class="game-card-meta">
+              <div class="game-rating"><span class="stars">${starString(g.rating)}</span> ${g.rating}</div>
+              <div class="game-card-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M5 19 19 5"/><path d="M9 5h10v10"/></svg></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  /* ---------- RENDER: SPOTLIGHT ---------- */
+  function renderSpotlight(){
+    const s = document.getElementById('spotlight');
+    s.innerHTML = `
+      <img src="${SPOTLIGHT.img}" alt="${SPOTLIGHT.title}">
+      <div class="spotlight-content">
+        <span class="spotlight-tag">SEASON SPOTLIGHT</span>
+        <h2>${SPOTLIGHT.title}</h2>
+        <p>${SPOTLIGHT.desc}</p>
+        <div class="spotlight-meta">
+          <div>Category<strong>${SPOTLIGHT.category}</strong></div>
+          <div>Rating<strong>${SPOTLIGHT.rating} / 5.0</strong></div>
+          <div>Released<strong>${SPOTLIGHT.date}</strong></div>
+        </div>
+        <a href="#" class="btn btn-primary btn-glow">View Game Details</a>
+      </div>
+    `;
+  }
+
+  /* ---------- RENDER: GAMES GRID ---------- */
+  const CATEGORIES = [
+    { key:'all', label:'All Games' },
+    { key:'sci-fi', label:'Sci-Fi' },
+    { key:'rpg', label:'RPG' },
+    { key:'shooter', label:'Shooter' },
+    { key:'racing', label:'Racing' },
+    { key:'strategy', label:'Strategy' },
+    { key:'adventure', label:'Adventure' },
+  ];
+  let activeCategory = 'all';
+  let searchTerm = '';
+
+  function renderChips(){
+    const row = document.getElementById('chip-row');
+    row.innerHTML = CATEGORIES.map(c =>
+      `<button class="chip ${c.key===activeCategory?'active':''}" data-cat="${c.key}">${c.label}</button>`
+    ).join('');
+    row.querySelectorAll('.chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        activeCategory = chip.dataset.cat;
+        renderChips();
+        renderGamesGrid();
+      });
+    });
+  }
+
+  function renderGamesGrid(){
+    const grid = document.getElementById('games-grid');
+    const noResults = document.getElementById('no-results');
+    let filtered = GAMES.filter(g => {
+      const matchesCat = activeCategory === 'all' || g.genre === activeCategory;
+      const matchesSearch = g.title.toLowerCase().includes(searchTerm.toLowerCase());
+      return matchesCat && matchesSearch;
+    });
+
+    if(filtered.length === 0){
+      grid.innerHTML = '';
+      noResults.classList.add('show');
+      return;
+    }
+    noResults.classList.remove('show');
+
+    grid.innerHTML = filtered.map(g => `
+      <div class="game-card tilt-card" data-id="${g.id}">
+        <div class="tilt-card-inner">
+          <div class="game-card-media">
+            <span class="game-card-tag">${g.tag}</span>
+            <img src="${g.img}" alt="${g.title}" loading="lazy">
+          </div>
+          <div class="game-card-body">
+            <h3>${g.title}</h3>
+            <p style="color:var(--mist); font-size:13.5px; font-weight:300;">${g.category} · ${g.date}</p>
+            <div class="game-card-meta">
+              <div class="game-rating"><span class="stars">${starString(g.rating)}</span> ${g.rating}</div>
+              <div class="game-card-arrow"><svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M5 19 19 5"/><path d="M9 5h10v10"/></svg></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `).join('');
+
+    attachTiltListeners();
+  }
+
+  /* ---------- 3D TILT EFFECT ---------- */
+  function attachTiltListeners(){
+    document.querySelectorAll('.tilt-card').forEach(card => {
+      const inner = card.querySelector('.tilt-card-inner');
+      card.addEventListener('mousemove', (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const rotX = ((y / rect.height) - 0.5) * -10;
+        const rotY = ((x / rect.width) - 0.5) * 10;
+        inner.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg) translateZ(8px)`;
+      });
+      card.addEventListener('mouseleave', () => {
+        inner.style.transform = 'rotateX(0) rotateY(0) translateZ(0)';
+      });
+    });
+  }
+
+  /* ---------- SEARCH ---------- */
+  function initSearch(){
+    const input = document.getElementById('search-input');
+    input.addEventListener('input', (e) => {
+      searchTerm = e.target.value;
+      renderGamesGrid();
+    });
+  }
+
+  /* ---------- FAQ ---------- */
+  const FAQS = [
+    { q:"How do I report a bug or technical issue?", a:"Visit our Player Support portal linked in the footer, or select 'Player Support' in the contact form on this page — our team typically responds within 24 hours." },
+    { q:"Are NexusForge games available on all platforms?", a:"Most titles ship simultaneously on PC, PlayStation, and Xbox, with select games available via cloud streaming. Check each game's page for exact platform availability." },
+    { q:"Do you offer internships or graduate programs?", a:"Yes — we run a rolling graduate program across engineering, art, and design. Open roles are posted on our Careers page year-round." },
+    { q:"Can I apply to partner or co-publish with NexusForge?", a:"Absolutely. Select 'Business Partnership' in the contact form with a short pitch deck, and our publishing team will follow up within a week." },
+  ];
+  function renderFAQ(){
+    const list = document.getElementById('faq-list');
+    list.innerHTML = FAQS.map((f,i) => `
+      <div class="faq-item" data-i="${i}">
+        <div class="faq-q"><span>${f.q}</span><span class="plus">+</span></div>
+        <div class="faq-a">${f.a}</div>
+      </div>
+    `).join('');
+    list.querySelectorAll('.faq-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const wasOpen = item.classList.contains('open');
+        list.querySelectorAll('.faq-item').forEach(i => i.classList.remove('open'));
+        if(!wasOpen) item.classList.add('open');
+      });
+    });
+  }
+
+  /* ---------- NAVIGATION SYSTEM ---------- */
+  const pages = { home:'page-home', games:'page-games', contact:'page-contact' };
+
+  function goToPage(name){
+    Object.values(pages).forEach(id => document.getElementById(id).classList.remove('active'));
+    document.getElementById(pages[name]).classList.add('active');
+    document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+    document.querySelectorAll(`.nav-link[data-nav="${name}"]`).forEach(l => l.classList.add('active'));
+    window.scrollTo({ top:0, behavior:'instant' in window ? 'instant' : 'auto' });
+    closeMobileNav();
+    if(name === 'games') attachTiltListeners();
+  }
+
+  function initNav(){
+    document.querySelectorAll('[data-nav]').forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        goToPage(el.dataset.nav);
+      });
+    });
+  }
+
+  function closeMobileNav(){
+    document.getElementById('main-nav').classList.remove('open');
+    document.getElementById('nav-toggle').classList.remove('open');
+  }
+
+  function initMobileNav(){
+    const toggle = document.getElementById('nav-toggle');
+    const nav = document.getElementById('main-nav');
+    toggle.addEventListener('click', () => {
+      toggle.classList.toggle('open');
+      nav.classList.toggle('open');
+    });
+  }
+
+  function initHeaderScroll(){
+    const header = document.getElementById('site-header');
+    window.addEventListener('scroll', () => {
+      header.classList.toggle('scrolled', window.scrollY > 30);
+    });
+  }
+
+  /* ---------- COUNTER ANIMATION ---------- */
+  function animateCounters(){
+    document.querySelectorAll('[data-count]').forEach(el => {
+      const target = parseInt(el.dataset.count, 10);
+      let current = 0;
+      const step = Math.max(1, Math.ceil(target / 40));
+      const tick = () => {
+        current += step;
+        if(current >= target){ el.textContent = target; return; }
+        el.textContent = current;
+        requestAnimationFrame(() => setTimeout(tick, 25));
+      };
+      tick();
+    });
+  }
+
+  /* ---------- CONTACT FORM VALIDATION ---------- */
+  function initContactForm(){
+    const form = document.getElementById('contact-form');
+    const overlay = document.getElementById('success-overlay');
+    const closeBtn = document.getElementById('success-close');
+
+    function validateField(field){
+      const input = field.querySelector('input, select, textarea');
+      const name = field.dataset.field;
+      let valid = true;
+
+      if(name === 'name'){
+        valid = input.value.trim().length >= 2;
+      } else if(name === 'email'){
+        valid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.value.trim());
+      } else if(name === 'subject'){
+        valid = input.value !== '';
+      } else if(name === 'message'){
+        valid = input.value.trim().length >= 20;
+      }
+
+      field.classList.toggle('invalid', !valid);
+      field.classList.toggle('valid', valid);
+      return valid;
+    }
+
+    form.querySelectorAll('.field').forEach(field => {
+      const input = field.querySelector('input, select, textarea');
+      input.addEventListener('blur', () => validateField(field));
+      input.addEventListener('input', () => {
+        if(field.classList.contains('invalid')) validateField(field);
+      });
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fields = form.querySelectorAll('.field');
+      let allValid = true;
+      fields.forEach(f => { if(!validateField(f)) allValid = false; });
+
+      if(allValid){
+        overlay.classList.add('show');
+        form.reset();
+        form.querySelectorAll('.field').forEach(f => f.classList.remove('valid','invalid'));
+      } else {
+        const firstInvalid = form.querySelector('.field.invalid');
+        if(firstInvalid) firstInvalid.scrollIntoView({ behavior:'smooth', block:'center' });
+      }
+    });
+
+    closeBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      overlay.classList.remove('show');
+    });
+  }
+
+  /* ---------- BACKGROUND PARTICLE CANVAS ---------- */
+  function initParticles(){
+    const canvas = document.getElementById('bg-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+    let mouse = { x:null, y:null };
+
+    function resize(){
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const COUNT = window.innerWidth < 760 ? 45 : 90;
+    const colors = ['58,214,255', '155,92,255', '255,59,92'];
+
+    function makeParticle(){
+      return {
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 1.8 + 0.6,
+        vx: (Math.random() - 0.5) * 0.25,
+        vy: (Math.random() - 0.5) * 0.25,
+        color: colors[Math.floor(Math.random()*colors.length)],
+        alpha: Math.random() * 0.5 + 0.15,
+      };
+    }
+    for(let i=0;i<COUNT;i++) particles.push(makeParticle());
+
+    window.addEventListener('mousemove', (e) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+    });
+
+    function draw(){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+
+        if(mouse.x !== null){
+          const dx = mouse.x - p.x;
+          const dy = mouse.y - p.y;
+          const dist = Math.sqrt(dx*dx + dy*dy);
+          if(dist < 140){
+            p.x -= dx * 0.0025;
+            p.y -= dy * 0.0025;
+          }
+        }
+
+        if(p.x < 0) p.x = canvas.width;
+        if(p.x > canvas.width) p.x = 0;
+        if(p.y < 0) p.y = canvas.height;
+        if(p.y > canvas.height) p.y = 0;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+        ctx.fillStyle = `rgba(${p.color},${p.alpha})`;
+        ctx.fill();
+      });
+      requestAnimationFrame(draw);
+    }
+    draw();
+  }
+
+  /* ---------- LOADER ---------- */
+  function initLoader(){
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        document.getElementById('loader').classList.add('hidden');
+        animateCounters();
+      }, 1400);
+    });
+  }
+
+  /* ---------- INIT ---------- */
+  document.addEventListener('DOMContentLoaded', () => {
+    renderHomeGames();
+    renderSpotlight();
+    renderChips();
+    renderGamesGrid();
+    renderFAQ();
+    initNav();
+    initMobileNav();
+    initHeaderScroll();
+    initContactForm();
+    initSearch();
+    initParticles();
+    attachTiltListeners();
+  });
+
+  initLoader();
+
+})();
+</script>
+</body>
+</html>
